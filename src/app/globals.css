@@ -21,3 +21,13 @@ main{max-width:1050px;margin:auto;padding:28px 18px 60px}.top{display:flex;align
 .status.rejected{background:#4b2929;color:#ffc1c1}
 @keyframes modal-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:620px){.notice-modal{padding:27px 20px}.admin-player{align-items:flex-start;flex-direction:column}.admin-player .actions{width:100%}.admin-player .actions button{flex:1}}
+
+/* Entrada simplificada para jogadores */
+.admin-access{background:#20382b;color:#e7f5ec;border:1px solid #42634d;padding:10px 13px;font-size:12px}
+.home-actions{display:grid;gap:12px;margin-top:20px;max-width:560px}
+.signup-cta{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:22px 24px;border-radius:18px;font-size:21px;box-shadow:0 10px 30px #0004}
+.signup-cta span{font-size:13px;font-weight:500;margin-top:6px;opacity:.85}
+.player-login-cta{background:#20382b;color:#e7f5ec;border:1px solid var(--line);padding:15px 18px}
+.text-button{background:transparent;color:#8de5ad;padding:4px 6px;text-decoration:underline;font-size:13px}
+.activation-code{font-size:30px!important;letter-spacing:6px;font-weight:800;color:#a7ffc4!important;background:#07150d;border:1px dashed #4c9c68;border-radius:12px;padding:16px!important;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.admin-access{font-size:11px;padding:9px 10px}.signup-cta{font-size:19px;padding:20px}.activation-code{font-size:25px!important;letter-spacing:4px}}
