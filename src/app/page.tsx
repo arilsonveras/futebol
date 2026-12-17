@@ -32,6 +32,7 @@ export default function Home(){
  const audioContextRef=useRef<any>(null),timerBeepedRef=useRef<string>("");
  const [message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[showSubmissionModal,setShowSubmissionModal]=useState(false),[deleteTarget,setDeleteTarget]=useState<Player|null>(null),[deleteGameTarget,setDeleteGameTarget]=useState<Game|null>(null),[deletePassword,setDeletePassword]=useState(""),[detailTarget,setDetailTarget]=useState<Player|null>(null),[editTarget,setEditTarget]=useState<Player|null>(null),[editName,setEditName]=useState(""),[editCpf,setEditCpf]=useState(""),[editBirth,setEditBirth]=useState(""),[editPhone,setEditPhone]=useState(""),[editPhoto,setEditPhoto]=useState<File|null>(null),[editPhotoPreview,setEditPhotoPreview]=useState(""),[editIsAdmin,setEditIsAdmin]=useState(false),[editAdminEmail,setEditAdminEmail]=useState(""),[editAdminPassword,setEditAdminPassword]=useState("");
  const [signedPhotos,setSignedPhotos]=useState<Record<string,string>>({});
+ const [notificationOpen,setNotificationOpen]=useState(false),[notificationItems,setNotificationItems]=useState<{id:string;title:string;detail:string;tab:"players"|"matches"}[]>([]);
  const [disciplineRows,setDisciplineRows]=useState<DisciplineRow[]>([]),[disciplineTarget,setDisciplineTarget]=useState<Player|null>(null),[disciplineType,setDisciplineType]=useState<"ban"|"suspension">("suspension"),[disciplineMatches,setDisciplineMatches]=useState("1"),[disciplineReason,setDisciplineReason]=useState("");
  const [gameDate,setGameDate]=useState(""),[gameLocation,setGameLocation]=useState<"Geraldão"|"Usina da Paz">("Geraldão"),[perTeam,setPerTeam]=useState("7"),[showNewGameForm,setShowNewGameForm]=useState(false),[editGameTarget,setEditGameTarget]=useState<Game|null>(null);
  const [selectedGameId,setSelectedGameId]=useState(""),[attendanceIds,setAttendanceIds]=useState<string[]>([]),[goalkeeperIds,setGoalkeeperIds]=useState<string[]>([]),[attendanceSearch,setAttendanceSearch]=useState(""),[adminPlayerSearch,setAdminPlayerSearch]=useState("");
@@ -41,6 +42,29 @@ export default function Home(){
 
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setTab(data.session?"matches":"home");setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setTab(s?"matches":"home")});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session)loadDirectory();else{setPlayers([]);setPending([]);setIsAdmin(false)}},[session]);
+ useEffect(()=>{
+  if(!session||!isAdmin)return;
+  let alive=true;
+  const refreshNotifications=async()=>{
+   const [{data:pendingRows},{data:pendingMatches},{data:drawRows},{data:timerRows}]=await Promise.all([
+    supabase.from("players").select("id,full_name,created_at").eq("status","pending").order("created_at",{ascending:false}).limit(20),
+    supabase.from("game_matches").select("id,game_id,match_number").eq("result","pending").order("created_at",{ascending:false}).limit(20),
+    supabase.from("game_match_draw_queue").select("id,game_id").order("id").limit(20),
+    supabase.from("game_timers").select("game_id,ends_at,active").eq("active",true)
+   ]);
+   if(!alive)return;
+   const items:{id:string;title:string;detail:string;tab:"players"|"matches"}[]=[];
+   (pendingRows||[]).forEach((p:any)=>items.push({id:"player-"+p.id,title:"Nova inscrição pendente",detail:p.full_name,tab:"players"}));
+   (drawRows||[]).forEach((d:any)=>{const g=games.find(x=>x.id===d.game_id);items.push({id:"draw-"+d.id,title:"Desempate aguardando decisão",detail:g?dateLabel(g.scheduled_at)+" • "+g.location:"Um jogo precisa de desempate",tab:"matches"})});
+   (pendingMatches||[]).forEach((m:any)=>{const g=games.find(x=>x.id===m.game_id);if(g?.status==="drawn")items.push({id:"match-"+m.id,title:"Resultado de partida pendente",detail:g?dateLabel(g.scheduled_at)+" • Partida "+m.match_number:"Partida aguardando resultado",tab:"matches"})});
+   (timerRows||[]).filter((t:any)=>t.ends_at&&new Date(t.ends_at).getTime()<=Date.now()).forEach((t:any)=>{const g=games.find(x=>x.id===t.game_id);items.push({id:"timer-"+t.game_id,title:"Cronômetro encerrado",detail:g?dateLabel(g.scheduled_at)+" • "+g.location:"O tempo da partida terminou",tab:"matches"})});
+   const unique=items.filter((item,index)=>items.findIndex(x=>x.id===item.id)===index);
+   setNotificationItems(unique);
+  };
+  refreshNotifications();
+  const poll=setInterval(refreshNotifications,15000);
+  return()=>{alive=false;clearInterval(poll)};
+ },[session,isAdmin,games]);
  useEffect(()=>{
   if(!session)return;
   let active=true;
@@ -209,7 +233,7 @@ export default function Home(){
  const teamGroups=useMemo(()=>{const m=new Map<string,TeamRow[]>();teams.forEach(t=>m.set(t.game_id,[...(m.get(t.game_id)||[]),t]));return [...m.entries()]},[teams]);
  if(loading)return <main><div className="empty">Carregando...</div></main>;
  return <main>
-  <header className="top"><div className="brand"><img className="brand-logo" src="https://raw.githubusercontent.com/arilsonveras/futebol/main/Screenshot_20261217-003551_WhatsApp.png" alt="Logo do Futebol da Polícia Penal"/><div><h1>Futebol da Polícia Penal</h1><p>Atletas • Jogos • Equipes</p></div></div>{session?<button className="secondary" onClick={logout}>Sair</button>:<button className="admin-access" onClick={()=>setTab("login")}>Acesso do administrador</button>}</header>
+  <header className="top"><div className="brand"><img className="brand-logo" src="https://raw.githubusercontent.com/arilsonveras/futebol/main/Screenshot_20261217-003551_WhatsApp.png" alt="Logo do Futebol da Polícia Penal"/><div><h1>Futebol da Polícia Penal</h1><p>Atletas • Jogos • Equipes</p></div></div>{session?<div style={{display:"flex",alignItems:"center",gap:10,position:"relative"}}>{isAdmin&&<div style={{position:"relative"}}><button type="button" className="secondary" aria-label="Notificações do administrador" title="Notificações" onClick={()=>setNotificationOpen(v=>!v)} style={{position:"relative",minWidth:44,fontSize:20,padding:"8px 12px"}}>🔔{notificationItems.length>0&&<span style={{position:"absolute",top:-6,right:-6,background:"#dc2626",color:"#fff",borderRadius:999,minWidth:20,height:20,fontSize:11,fontWeight:800,display:"grid",placeItems:"center",padding:"0 4px"}}>{notificationItems.length>99?"99+":notificationItems.length}</span>}</button>{notificationOpen&&<div style={{position:"absolute",right:0,top:"calc(100% + 8px)",width:"min( min(88vw, 360px), 360px)",maxHeight:360,overflowY:"auto",zIndex:50,background:"var(--panel, #fff)",color:"var(--text, #111827)",border:"1px solid var(--border, #ddd)",borderRadius:12,boxShadow:"0 12px 32px rgba(0,0,0,.18)",padding:12}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8}}><strong>Notificações</strong><button type="button" className="text-button" onClick={()=>setNotificationOpen(false)}>Fechar</button></div>{notificationItems.length===0?<p className="hint">Nenhuma notificação importante no momento.</p>:notificationItems.map(n=><button type="button" key={n.id} onClick={()=>{setTab(n.tab);setNotificationOpen(false);if(n.tab==="players")clearNotices()}} style={{display:"block",width:"100%",textAlign:"left",padding:"10px 8px",border:0,borderTop:"1px solid var(--border, #e5e7eb)",background:"transparent",color:"inherit",cursor:"pointer"}}><strong style={{display:"block",fontSize:13}}>{n.title}</strong><span className="hint">{n.detail}</span></button>)}</div>}</div>}<button className="secondary" onClick={logout}>Sair</button></div>:<button className="admin-access" onClick={()=>setTab("login")}>Acesso do administrador</button>}</header>
   {!session&&<section className="hero"><div className="eyebrow">Esporte e integração</div><h2>O futebol começa<br/>com a nossa equipe.</h2><p>Cadastre-se para participar dos jogos, acompanhe as equipes formadas e fique por dentro das próximas partidas.</p></section> }
   <nav className="tabs">
    {!session&&<button className={tab==="home"?"tab active":"tab"} onClick={()=>setTab("home")}>Início</button> }
