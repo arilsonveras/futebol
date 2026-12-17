@@ -1,0 +1,1 @@
+Teste temporário de conexão do ChatGPT Codex Connector. Este arquivo será removido em seguida.
