@@ -25,6 +25,8 @@ export default function Home(){
  const [signedPhotos,setSignedPhotos]=useState<Record<string,string>>({});
  const [gameDate,setGameDate]=useState(""),[gameLocation,setGameLocation]=useState<"Geraldão"|"Usina da Paz">("Geraldão"),[perTeam,setPerTeam]=useState("7"),[showNewGameForm,setShowNewGameForm]=useState(false),[editGameTarget,setEditGameTarget]=useState<Game|null>(null);
  const [selectedGameId,setSelectedGameId]=useState(""),[attendanceIds,setAttendanceIds]=useState<string[]>([]),[goalkeeperIds,setGoalkeeperIds]=useState<string[]>([]),[attendanceSearch,setAttendanceSearch]=useState("");
+ const [photoPickerTarget,setPhotoPickerTarget]=useState<"register"|"edit"|"managed"|"profile"|null>(null);
+ const registerPhotoRef=useRef<HTMLInputElement>(null),editPhotoRef=useRef<HTMLInputElement>(null),managedPhotoRef=useRef<HTMLInputElement>(null),profilePhotoRef=useRef<HTMLInputElement>(null);
  const [newName,setNewName]=useState(""),[newCpf,setNewCpf]=useState(""),[newBirth,setNewBirth]=useState(""),[newPhone,setNewPhone]=useState(""),[newPhoto,setNewPhoto]=useState<File|null>(null),[newPhotoPreview,setNewPhotoPreview]=useState(""),[newRole,setNewRole]=useState<"player"|"admin">("player"),[newEmail,setNewEmail]=useState(""),[newPassword,setNewPassword]=useState("");
 
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setTab(data.session?"games":"home");setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setTab(s?"games":"home")});return()=>subscription.unsubscribe()},[]);
