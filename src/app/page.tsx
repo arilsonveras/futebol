@@ -139,7 +139,7 @@ export default function Home(){
   if(!selectedMatchGameId)return;clearNotices();setBusy(true);
   const {data,error}=await supabase.rpc("choose_draw_next_match",{p_game_id:selectedMatchGameId,p_selected_team_id:teamId});
   if(error){setError("Não foi possível definir o desempate: "+error.message);setBusy(false);return}
-  setMessage(data?.resolved?"Desempate resolvido pelo administrador.":"Próxima partida definida pelo administrador.");await loadDirectory();setBusy(false);
+  setMessage(data?.resolved?"Desempate definido. A sequência continua: a próxima partida já foi criada e o ranking permanece parcial até você encerrar.":"Próxima partida definida pelo administrador.");await loadDirectory();setBusy(false);
  }
  async function recordMatchResult(matchId:string,winnerId:string|null){
   clearNotices();setBusy(true);
