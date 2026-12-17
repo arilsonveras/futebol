@@ -31,3 +31,8 @@ main{max-width:1050px;margin:auto;padding:28px 18px 60px}.top{display:flex;align
 .text-button{background:transparent;color:#8de5ad;padding:4px 6px;text-decoration:underline;font-size:13px}
 .activation-code{font-size:30px!important;letter-spacing:6px;font-weight:800;color:#a7ffc4!important;background:#07150d;border:1px dashed #4c9c68;border-radius:12px;padding:16px!important;font-variant-numeric:tabular-nums}
 @media(max-width:620px){.admin-access{font-size:11px;padding:9px 10px}.signup-cta{font-size:19px;padding:20px}.activation-code{font-size:25px!important;letter-spacing:4px}}
+
+/* Seletor único de foto: o seletor do aparelho oferece câmera ou galeria. */
+.photo-single{position:relative;min-height:52px;justify-content:center;align-items:center;text-align:center;background:#173b27;border:1px solid #3d8054}
+.photo-single span{font-size:14px}
+.photo-single input{position:absolute!important;inset:0;width:100%!important;height:100%;opacity:0;cursor:pointer;padding:0!important}
