@@ -19,6 +19,7 @@ function maskPhone(v:string){const d=digits(v).slice(0,11);return d.length>10?d.
 function validCPF(value:string){const c=digits(value);if(c.length!==11||/^([0-9])\1+$/.test(c))return false;let s=0;for(let i=0;i<9;i++)s+=Number(c[i])*(10-i);let d=(s*10)%11;if(d===10)d=0;if(d!==Number(c[9]))return false;s=0;for(let i=0;i<10;i++)s+=Number(c[i])*(11-i);d=(s*10)%11;if(d===10)d=0;return d===Number(c[10])}
 function dateLabel(value:string){return new Date(value).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}
 function firstName(value:string){return value.trim().split(/\s+/)[0]||value}
+function playerDisplayName(p:{full_name:string;nickname?:string|null}){return p.nickname?.trim()||firstName(p.full_name)}
 
 export default function Home(){
   const [installPrompt,setInstallPrompt]=useState<any>(null),[appInstalled,setAppInstalled]=useState(false);
