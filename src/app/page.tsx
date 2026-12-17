@@ -21,6 +21,7 @@ function dateLabel(value:string){return new Date(value).toLocaleString("pt-BR",{
 function firstName(value:string){return value.trim().split(/\s+/)[0]||value}
 
 export default function Home(){
+  const [installPrompt,setInstallPrompt]=useState<any>(null),[appInstalled,setAppInstalled]=useState(false);
  const [tab,setTab]=useState<"home"|"register"|"login"|"playerLogin"|"activate"|"players"|"games"|"matches"|"admin">("home");
  const [session,setSession]=useState<any>(null),[isAdmin,setIsAdmin]=useState(false),[loading,setLoading]=useState(true),[myPlayerId,setMyPlayerId]=useState("");
  const [name,setName]=useState(""),[cpf,setCpf]=useState(""),[birth,setBirth]=useState(""),[phone,setPhone]=useState(""),[photo,setPhoto]=useState<File|null>(null),[preview,setPreview]=useState("");
