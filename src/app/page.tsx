@@ -41,7 +41,15 @@ export default function Home(){
  const registerPhotoRef=useRef<HTMLInputElement>(null),editPhotoRef=useRef<HTMLInputElement>(null),managedPhotoRef=useRef<HTMLInputElement>(null),profilePhotoRef=useRef<HTMLInputElement>(null);
  const [newName,setNewName]=useState(""),[newCpf,setNewCpf]=useState(""),[newBirth,setNewBirth]=useState(""),[newPhone,setNewPhone]=useState(""),[newPhoto,setNewPhoto]=useState<File|null>(null),[newPhotoPreview,setNewPhotoPreview]=useState(""),[newRole,setNewRole]=useState<"player"|"admin">("player"),[newEmail,setNewEmail]=useState(""),[newPassword,setNewPassword]=useState("");
 
- useEffect(()=>{\n  if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});\n  const onInstall=(event:Event)=>{event.preventDefault();setInstallPrompt(event)};\n  const onInstalled=()=>{setAppInstalled(true);setInstallPrompt(null)};\n  window.addEventListener("beforeinstallprompt",onInstall);window.addEventListener("appinstalled",onInstalled);\n  return()=>{window.removeEventListener("beforeinstallprompt",onInstall);window.removeEventListener("appinstalled",onInstalled)};\n },[]);\n async function installApp(){if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice?.outcome==="accepted")setInstallPrompt(null)}else{setMessage("Para instalar, abra o menu do navegador (⋮) e escolha ‘Instalar aplicativo’ ou ‘Adicionar à tela inicial’.")}}\n useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setTab(data.session?"matches":"home");setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setTab(s?"matches":"home")});return()=>subscription.unsubscribe()},[]);
+ useEffect(()=>{
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+  const onInstall=(event:Event)=>{event.preventDefault();setInstallPrompt(event)};
+  const onInstalled=()=>{setAppInstalled(true);setInstallPrompt(null)};
+  window.addEventListener("beforeinstallprompt",onInstall);window.addEventListener("appinstalled",onInstalled);
+  return()=>{window.removeEventListener("beforeinstallprompt",onInstall);window.removeEventListener("appinstalled",onInstalled)};
+ },[]);
+ async function installApp(){if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice?.outcome==="accepted")setInstallPrompt(null)}else{setMessage("Para instalar, abra o menu do navegador (⋮) e escolha ‘Instalar aplicativo’ ou ‘Adicionar à tela inicial’.")}}
+ useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setTab(data.session?"matches":"home");setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setTab(s?"matches":"home")});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{if(session)loadDirectory();else{setPlayers([]);setPending([]);setIsAdmin(false)}},[session]);
  useEffect(()=>{
   if(!session||!isAdmin)return;
