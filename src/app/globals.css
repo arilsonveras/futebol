@@ -154,3 +154,8 @@ button.danger{background:#b42318;color:#fff}
 .eyebrow{color:#198754}
 footer{color:#77877d}
 @media print{.queue-panel{display:none!important}}
+
+.queue-tie-row{align-items:flex-start;background:#fff;border:1px solid #dce6df;border-radius:12px;margin:9px 0;padding:12px}
+.queue-tie-content{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:7px}
+.queue-tie-content .match-actions{width:100%;margin-top:5px}
+.queue-tie-content .match-actions button{flex:1}
