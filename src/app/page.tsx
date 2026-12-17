@@ -51,7 +51,8 @@ export default function Home(){
    if(active){setError("Este cadastro não está mais ativo. O acesso à plataforma foi encerrado.");setTab("home");}
   };
   verifyPlayerAccess();
-  return()=>{active=false};
+  const accessCheck=setInterval(verifyPlayerAccess,15000);
+  return()=>{active=false;clearInterval(accessCheck)};
  },[session]);
 
  useEffect(()=>{
