@@ -36,3 +36,13 @@ main{max-width:1050px;margin:auto;padding:28px 18px 60px}.top{display:flex;align
 .photo-single{position:relative;min-height:52px;justify-content:center;align-items:center;text-align:center;background:#173b27;border:1px solid #3d8054}
 .photo-single span{font-size:14px}
 .photo-single input{position:absolute!important;inset:0;width:100%!important;height:100%;opacity:0;cursor:pointer;padding:0!important}
+
+/* Lista compacta de jogadores nos times e detalhes administrativos */
+.team-player{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+.team-player:last-child{border-bottom:0}
+.team-player img,.team-photo-placeholder{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:0 0 32px;background:#1c3024}
+.team-photo-placeholder{display:grid;place-items:center;font-size:16px}
+.detail-modal{text-align:left;max-height:85vh;overflow:auto}
+.detail-modal h2{text-align:center}
+.detail-photo{display:block;width:116px;height:116px;border-radius:16px;object-fit:cover;margin:0 auto 18px}
+.detail-modal p{margin:8px 0}
