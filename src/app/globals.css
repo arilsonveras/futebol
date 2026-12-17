@@ -54,3 +54,15 @@ main{max-width:1050px;margin:auto;padding:28px 18px 60px}.top{display:flex;align
 .goalkeeper-toggle{display:flex;align-items:center;gap:7px;margin-top:10px;padding:8px 10px;border:1px solid #42634d;border-radius:10px;background:#132d20;color:#dff8e8;font-size:13px;font-weight:700;cursor:pointer}
 .goalkeeper-toggle input{width:18px;height:18px;accent-color:var(--green)}
 .photo-single{width:100%;font:inherit}
+
+/* Lista vertical e compacta de presença */
+.attendance-list{display:flex;flex-direction:column;gap:7px;margin:10px 0 18px}
+.attendance-row{display:flex;align-items:center;gap:11px;min-height:54px;padding:6px 9px;border:1px solid var(--line);border-radius:12px;background:#0b1811}
+.attendance-thumb{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;background:#1c3024}
+.attendance-placeholder{display:grid;place-items:center;font-size:18px}
+.attendance-row>strong,.attendance-name>strong{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.attendance-name{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.attendance-action{padding:8px 11px;font-size:12px;white-space:nowrap}
+.attendance-row .goalkeeper-toggle{margin:0;padding:6px 8px;font-size:12px;white-space:nowrap}
+.goalkeeper-mark{font-size:17px;margin-left:auto;line-height:1}
+@media(max-width:520px){.attendance-row{gap:8px;padding:6px}.attendance-thumb{width:36px;height:36px;flex-basis:36px}.attendance-action{padding:7px 8px;font-size:11px}.attendance-row .goalkeeper-toggle{padding:5px 6px;font-size:11px}}
