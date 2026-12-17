@@ -45,6 +45,12 @@ export default function Home(){
   return()=>{alive=false;clearInterval(poll);clearInterval(clock)};
  },[session,selectedMatchGameId]);
  useEffect(()=>{
+  if(!session||!selectedMatchGameId){setMatchState(null);return}
+  let alive=true;
+  const refresh=async()=>{const {data}=await supabase.from("game_match_state").select("game_id,current_match_id,waiting_team_ids,draw_pending_team_ids,draw_challenger_team_id").eq("game_id",selectedMatchGameId).maybeSingle();if(alive)setMatchState(data as MatchState|null)};
+  refresh();const poll=setInterval(refresh,2500);return()=>{alive=false;clearInterval(poll)};
+ },[session,selectedMatchGameId]);
+ useEffect(()=>{
   if(!gameTimer?.active||!gameTimer.ends_at)return;
   const remaining=Math.max(0,Math.ceil((new Date(gameTimer.ends_at).getTime()-timerNow)/1000));
   const key=gameTimer.game_id+":"+gameTimer.ends_at;
