@@ -112,23 +112,38 @@ export default function Home(){
  useEffect(()=>{
   if(!session)return;
   let alive=true;
+  let refreshing=false;
   const refreshLiveMatches=async()=>{
-   const [{data:gameRows},{data:teamRows},{data:matchRows},{data:reserveRows}]=await Promise.all([
-    supabase.from("games").select("id,title,scheduled_at,status,players_per_team,location").in("status",isAdmin?["draft","drawn","completed"]:["drawn","completed"]).order("scheduled_at",{ascending:false}),
-    supabase.from("formed_teams").select("*").order("scheduled_at",{ascending:false}),
-    supabase.from("game_matches").select("id,game_id,match_number,team1_id,team2_id,result,winner_team_id,finished_at").order("match_number",{ascending:true}),
-    supabase.from("game_reserves").select("*").order("scheduled_at",{ascending:false})
-   ]);
-   if(!alive)return;
-   if(gameRows)setGames(gameRows as Game[]);
-   if(teamRows)setTeams(teamRows as TeamRow[]);
-   if(matchRows)setMatches(matchRows as MatchRow[]);
-   if(reserveRows)setReserves(reserveRows as ReserveRow[]);
+   if(refreshing)return;
+   refreshing=true;
+   try{
+    const [{data:gameRows,error:gameError},{data:teamRows,error:teamError},{data:matchRows,error:matchError},{data:reserveRows,error:reserveError},{data:stateData,error:stateError},{data:pairData,error:pairError}]=await Promise.all([
+     supabase.from("games").select("id,title,scheduled_at,status,players_per_team,location").in("status",isAdmin?["draft","drawn","completed"]:["drawn","completed"]).order("scheduled_at",{ascending:false}),
+     supabase.from("formed_teams").select("*").order("scheduled_at",{ascending:false}),
+     supabase.from("game_matches").select("id,game_id,match_number,team1_id,team2_id,result,winner_team_id,finished_at").order("match_number",{ascending:true}),
+     supabase.from("game_reserves").select("*").order("scheduled_at",{ascending:false}),
+     selectedMatchGameId?supabase.from("game_match_state").select("game_id,current_match_id,waiting_team_ids,draw_pending_team_ids,draw_challenger_team_id").eq("game_id",selectedMatchGameId).maybeSingle():Promise.resolve({data:null,error:null}),
+     selectedMatchGameId?supabase.from("game_match_draw_queue").select("id,game_id,team1_id,team2_id").eq("game_id",selectedMatchGameId).order("id"):Promise.resolve({data:[],error:null})
+    ]);
+    if(!alive)return;
+    if(!gameError&&gameRows)setGames(gameRows as Game[]);
+    if(!teamError&&teamRows)setTeams(teamRows as TeamRow[]);
+    if(!matchError&&matchRows)setMatches(matchRows as MatchRow[]);
+    if(!reserveError&&reserveRows)setReserves(reserveRows as ReserveRow[]);
+    if(!stateError)setMatchState(stateData as MatchState|null);
+    if(!pairError)setDrawQueuePairs((pairData||[]) as DrawQueuePair[]);
+   }finally{refreshing=false}
   };
   refreshLiveMatches();
-  const poll=setInterval(refreshLiveMatches,3000);
-  return()=>{alive=false;clearInterval(poll)};
- },[session,isAdmin]);
+  const poll=setInterval(refreshLiveMatches,2000);
+  const channel=supabase.channel("live-match-sync-"+session.user.id)
+   .on("postgres_changes",{event:"*",schema:"public",table:"game_matches"},refreshLiveMatches)
+   .on("postgres_changes",{event:"*",schema:"public",table:"game_match_state"},refreshLiveMatches)
+   .on("postgres_changes",{event:"*",schema:"public",table:"game_match_draw_queue"},refreshLiveMatches)
+   .on("postgres_changes",{event:"*",schema:"public",table:"games"},refreshLiveMatches)
+   .subscribe();
+  return()=>{alive=false;clearInterval(poll);supabase.removeChannel(channel)};
+ },[session,isAdmin,selectedMatchGameId]);
  useEffect(()=>{
   if(!gameTimer?.active||!gameTimer.ends_at)return;
   const remaining=Math.max(0,Math.ceil((new Date(gameTimer.ends_at).getTime()-timerNow)/1000));
@@ -296,7 +311,7 @@ export default function Home(){
   {tab==="matches"&&session&&<>
    <section className="panel"><div className="row"><div><h3>Partidas</h3><p className="hint">Acompanhe os confrontos e os resultados do jogo.</p></div></div>
     <div className="field"><label>Jogo</label><select value={selectedMatchGameId} onChange={e=>setSelectedMatchGameId(e.target.value)}><option value="">Selecione um jogo</option>{games.filter(g=>g.status==="drawn"||g.status==="completed").map(g=><option key={g.id} value={g.id}>{dateLabel(g.scheduled_at)} • {g.location}</option>)}</select></div>
-    {(()=>{const gameTeams=[...new Map(teams.filter(t=>t.game_id===selectedMatchGameId).map(r=>[r.team_id,r])).values()].sort((a,b)=>a.team_number-b.team_number);const gameMatches=matches.filter(m=>m.game_id===selectedMatchGameId).sort((a,b)=>a.match_number-b.match_number);const selectedGame=games.find(g=>g.id===selectedMatchGameId);const current=selectedGame?.status==="completed"?undefined:gameMatches.find(m=>m.result==="pending");const drawChoice=matchState?.game_id===selectedMatchGameId&&matchState.current_match_id===null&&matchState.draw_pending_team_ids?.length===2?matchState:null;const teamName=(id:string)=>gameTeams.find(t=>t.team_id===id)?.team_name||("Time "+(gameTeams.find(t=>t.team_id===id)?.team_number||"?"));const ranking=gameTeams.map(t=>({id:t.team_id,number:t.team_number,wins:gameMatches.filter(m=>m.winner_team_id===t.team_id).length,draws:gameMatches.filter(m=>m.result==="draw"&&(m.team1_id===t.team_id||m.team2_id===t.team_id)).length,played:gameMatches.filter(m=>m.result!=="pending"&&(m.team1_id===t.team_id||m.team2_id===t.team_id)).length})).sort((a,b)=>b.wins-a.wins||b.draws-a.draws||b.played-a.played||a.number-b.number);return <>
+    {(()=>{const gameTeams=[...new Map(teams.filter(t=>t.game_id===selectedMatchGameId).map(r=>[r.team_id,r])).values()].sort((a,b)=>a.team_number-b.team_number);const gameMatches=matches.filter(m=>m.game_id===selectedMatchGameId).sort((a,b)=>a.match_number-b.match_number);const selectedGame=games.find(g=>g.id===selectedMatchGameId);const current=selectedGame?.status==="completed"?undefined:matchState?.game_id===selectedMatchGameId?(matchState.current_match_id?gameMatches.find(m=>m.id===matchState.current_match_id):undefined):gameMatches.find(m=>m.result==="pending");const drawChoice=matchState?.game_id===selectedMatchGameId&&matchState.current_match_id===null&&matchState.draw_pending_team_ids?.length===2?matchState:null;const teamName=(id:string)=>gameTeams.find(t=>t.team_id===id)?.team_name||("Time "+(gameTeams.find(t=>t.team_id===id)?.team_number||"?"));const ranking=gameTeams.map(t=>({id:t.team_id,number:t.team_number,wins:gameMatches.filter(m=>m.winner_team_id===t.team_id).length,draws:gameMatches.filter(m=>m.result==="draw"&&(m.team1_id===t.team_id||m.team2_id===t.team_id)).length,played:gameMatches.filter(m=>m.result!=="pending"&&(m.team1_id===t.team_id||m.team2_id===t.team_id)).length})).sort((a,b)=>b.wins-a.wins||b.draws-a.draws||b.played-a.played||a.number-b.number);return <>
       {!selectedMatchGameId?<div className="empty">Ainda não há jogo com times sorteados.</div>:<div className="timer-card"><div className="timer-heading"><strong>⏱️ Cronômetro</strong><button type="button" className="secondary timer-fullscreen-trigger" onClick={()=>setTimerFullscreen(true)}>⛶ Tela inteira</button><span className={gameTimer?.active&&gameTimer.ends_at&&new Date(gameTimer.ends_at).getTime()<=timerNow?"timer-done":"timer-clock"}>{timerLabel()}</span></div>{isAdmin&&<div className="timer-controls">{gameTimer?.active?<button className="secondary" disabled={busy} onClick={pauseTimer}>Ⅱ Pausar</button>:gameTimer?.paused?<><button disabled={busy} onClick={resumeTimer}>▶ Retomar</button><button className="secondary" disabled={busy} onClick={startTimer}>Reiniciar tempo</button></>:<><label className="timer-minutes">Minutos <input type="number" min="1" max="180" value={timerMinutes} onChange={e=>setTimerMinutes(e.target.value)}/></label><button disabled={busy} onClick={startTimer}>Iniciar</button></>}</div>}<div className="timer-footer">{gameTimer?.active&&gameTimer.ends_at&&new Date(gameTimer.ends_at).getTime()<=timerNow?"Tempo encerrado":gameTimer?.active?"Contagem regressiva em andamento":gameTimer?.paused?"Cronômetro pausado":"Aguardando o início da partida"}{!soundEnabled&&<button className="text-button" onClick={enableTimerSound}>Ativar toque</button>}{soundEnabled&&<span className="sound-on">🔔 Som ativado</span>}</div></div>}
       {timerFullscreen&&<div className="timer-fullscreen" role="dialog" aria-modal="true" aria-label="Cronômetro e fila de partidas"><div className="timer-fullscreen-top"><span>FUTEBOL • CONTROLE DE PARTIDAS</span><button type="button" className="secondary" onClick={()=>setTimerFullscreen(false)}>✕ Fechar</button></div><div className="timer-fullscreen-clock-label">CRONÔMETRO</div><div className={gameTimer?.active&&gameTimer.ends_at&&new Date(gameTimer.ends_at).getTime()<=timerNow?"timer-fullscreen-clock expired":"timer-fullscreen-clock"}>{timerLabel()}</div><div className="timer-fullscreen-status">{gameTimer?.active&&gameTimer.ends_at&&new Date(gameTimer.ends_at).getTime()<=timerNow?"TEMPO ENCERRADO":gameTimer?.active?"EM ANDAMENTO":gameTimer?.paused?"PAUSADO":"AGUARDANDO INÍCIO"}</div>{isAdmin&&<div className="timer-fullscreen-controls"><label>Minutos<input type="number" min="1" max="180" value={timerMinutes} onChange={e=>setTimerMinutes(e.target.value)}/></label>{!gameTimer?.active&&!gameTimer?.paused&&<button disabled={busy} onClick={startTimer}>▶ Iniciar</button>}{gameTimer?.active&&<button className="secondary" disabled={busy} onClick={pauseTimer}>Ⅱ Pausar</button>}{gameTimer?.paused&&<button disabled={busy} onClick={resumeTimer}>▶ Retomar</button>}<button className="secondary" disabled={busy} onClick={startTimer}>↻ Reiniciar</button><button className="secondary" disabled={busy} onClick={zeroTimer}>■ Zerar</button></div>}<section className="timer-fullscreen-match"><span>EM QUADRA</span>{current?<div className="timer-fullscreen-versus"><strong>{teamName(current.team1_id)}</strong><b>×</b><strong>{teamName(current.team2_id)}</strong></div>:<p>{drawQueuePairs.length>0?'Desempate pendente':'Nenhuma partida em andamento'}</p>}</section>{current&&isAdmin&&<div className="timer-fullscreen-controls"><button disabled={busy} onClick={()=>recordMatchResult(current.id,current.team1_id)}>Vitória {teamName(current.team1_id)}</button><button disabled={busy} onClick={()=>recordMatchResult(current.id,current.team2_id)}>Vitória {teamName(current.team2_id)}</button><button className="secondary" disabled={busy} onClick={()=>recordMatchResult(current.id,null)}>Empate</button></div>}<section className="timer-fullscreen-queue"><span>PRÓXIMOS TIMES</span>{matchState?.game_id===selectedMatchGameId&&matchState.waiting_team_ids?.length?matchState.waiting_team_ids.map((id,index)=>{const pair=drawQueuePairs.find(p=>(p.team1_id===id&&p.team2_id===matchState.waiting_team_ids[index+1])||(p.team2_id===id&&p.team1_id===matchState.waiting_team_ids[index+1]));if(pair){return <div className="timer-fullscreen-queue-row timer-fullscreen-tie-row" key={"tie-"+pair.id}><b>{index+1}º–{index+2}º</b><div><strong>{teamName(pair.team1_id)} × {teamName(pair.team2_id)}</strong><small>Empate • os dois times permanecem juntos nesta sequência.</small>{isAdmin&&<><button className="secondary" disabled={busy} onClick={()=>setActiveDrawPairId(activeDrawPairId===pair.id?null:pair.id)}>Desempatar</button>{activeDrawPairId===pair.id&&<div className="timer-fullscreen-controls"><button disabled={busy} onClick={()=>resolveDrawQueueOrder(pair.team1_id)}>Ganhador: {teamName(pair.team1_id)}</button><button className="secondary" disabled={busy} onClick={()=>resolveDrawQueueOrder(pair.team2_id)}>Ganhador: {teamName(pair.team2_id)}</button></div>}</>}</div></div>}if(drawQueuePairs.some(p=>p.team1_id===id||p.team2_id===id))return null;return <div className="timer-fullscreen-queue-row" key={id+"-"+index}><b>{index+1}º</b><strong>{teamName(id)}</strong>{index===0&&<em>PRÓXIMO</em>}</div>}):<p>Nenhum time aguardando.</p>}</section></div>}
 
