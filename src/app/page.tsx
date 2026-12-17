@@ -39,7 +39,7 @@ export default function Home(){
  useEffect(()=>{
   if(!session||!selectedMatchGameId){setGameTimer(null);return}
   let alive=true;
-  const refresh=async()=>{const {data}=await supabase.from("game_timers").select("game_id,duration_seconds,ends_at,active").eq("game_id",selectedMatchGameId).maybeSingle();if(alive)setGameTimer(data as GameTimer|null)};
+  const refresh=async()=>{const {data}=await supabase.from("game_timers").select("game_id,duration_seconds,ends_at,active,paused,remaining_seconds").eq("game_id",selectedMatchGameId).maybeSingle();if(alive)setGameTimer(data as GameTimer|null)};
   refresh();const poll=setInterval(refresh,2500);const clock=setInterval(()=>setTimerNow(Date.now()),250);
   return()=>{alive=false;clearInterval(poll);clearInterval(clock)};
  },[session,selectedMatchGameId]);
