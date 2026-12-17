@@ -1,0 +1,19 @@
+{
+  "name": "Futebol da Polícia Penal",
+  "short_name": "Futebol PP",
+  "description": "Plataforma de integração esportiva, jogos e equipes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f5f5",
+  "theme_color": "#123b2a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/arilsonveras/futebol/main/Screenshot_20261217-003551_WhatsApp.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
