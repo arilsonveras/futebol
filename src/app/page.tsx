@@ -110,6 +110,26 @@ export default function Home(){
   refresh();const poll=setInterval(refresh,2500);return()=>{alive=false;clearInterval(poll)};
  },[session,selectedMatchGameId]);
  useEffect(()=>{
+  if(!session)return;
+  let alive=true;
+  const refreshLiveMatches=async()=>{
+   const [{data:gameRows},{data:teamRows},{data:matchRows},{data:reserveRows}]=await Promise.all([
+    supabase.from("games").select("id,title,scheduled_at,status,players_per_team,location").in("status",isAdmin?["draft","drawn","completed"]:["drawn","completed"]).order("scheduled_at",{ascending:false}),
+    supabase.from("formed_teams").select("*").order("scheduled_at",{ascending:false}),
+    supabase.from("game_matches").select("id,game_id,match_number,team1_id,team2_id,result,winner_team_id,finished_at").order("match_number",{ascending:true}),
+    supabase.from("game_reserves").select("*").order("scheduled_at",{ascending:false})
+   ]);
+   if(!alive)return;
+   if(gameRows)setGames(gameRows as Game[]);
+   if(teamRows)setTeams(teamRows as TeamRow[]);
+   if(matchRows)setMatches(matchRows as MatchRow[]);
+   if(reserveRows)setReserves(reserveRows as ReserveRow[]);
+  };
+  refreshLiveMatches();
+  const poll=setInterval(refreshLiveMatches,3000);
+  return()=>{alive=false;clearInterval(poll)};
+ },[session,isAdmin]);
+ useEffect(()=>{
   if(!gameTimer?.active||!gameTimer.ends_at)return;
   const remaining=Math.max(0,Math.ceil((new Date(gameTimer.ends_at).getTime()-timerNow)/1000));
   const key=gameTimer.game_id+":"+gameTimer.ends_at;
