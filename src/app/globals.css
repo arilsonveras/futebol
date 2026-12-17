@@ -50,3 +50,7 @@ main{max-width:1050px;margin:auto;padding:28px 18px 60px}.top{display:flex;align
 
 .player-list-row{min-height:62px;gap:12px}.player-list-identity{display:flex;align-items:center;gap:12px;min-width:0}.player-list-identity img,.player-list-placeholder{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 44px}.player-list-placeholder{display:grid;place-items:center;background:#1c3024;font-size:20px}.player-list-identity strong{overflow-wrap:anywhere}
 @media print{body *{visibility:hidden!important}.printable-teams,.printable-teams *{visibility:visible!important}.printable-teams{position:absolute!important;left:0!important;top:0!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important;box-shadow:none!important;border:0!important}.printable-teams .panel{background:#fff!important;color:#111!important;break-inside:avoid}.printable-teams .team-player{color:#111!important;border-color:#ddd!important}.printable-teams .no-print{display:none!important}}
+.hidden-file{display:none!important}
+.goalkeeper-toggle{display:flex;align-items:center;gap:7px;margin-top:10px;padding:8px 10px;border:1px solid #42634d;border-radius:10px;background:#132d20;color:#dff8e8;font-size:13px;font-weight:700;cursor:pointer}
+.goalkeeper-toggle input{width:18px;height:18px;accent-color:var(--green)}
+.photo-single{width:100%;font:inherit}
