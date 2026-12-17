@@ -11,7 +11,8 @@ function digits(v:string){return v.replace(/\D/g,"")}
 function maskCPF(v:string){return digits(v).slice(0,11).replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2")}
 function maskPhone(v:string){const d=digits(v).slice(0,11);return d.length>10?d.replace(/(\d{2})(\d{5})(\d{4})/,"($1) $2-$3"):d.replace(/(\d{2})(\d{4})(\d{0,4})/,"($1) $2-$3")}
 function validCPF(value:string){const c=digits(value);if(c.length!==11||/^([0-9])\1+$/.test(c))return false;let s=0;for(let i=0;i<9;i++)s+=Number(c[i])*(10-i);let d=(s*10)%11;if(d===10)d=0;if(d!==Number(c[9]))return false;s=0;for(let i=0;i<10;i++)s+=Number(c[i])*(11-i);d=(s*10)%11;if(d===10)d=0;return d===Number(c[10])}
-function dateLabel(value:string){return new Date(value).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}\nfunction firstName(value:string){return value.trim().split(/\\s+/)[0]||value}
+function dateLabel(value:string){return new Date(value).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}
+function firstName(value:string){return value.trim().split(/\\s+/)[0]||value}
 
 export default function Home(){
  const [tab,setTab]=useState<"home"|"register"|"login"|"playerLogin"|"activate"|"players"|"games"|"admin">("home");
