@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-type Player = { id:string; full_name:string; cpf?:string; phone?:string; birth_date?:string; photo_path:string|null; is_goalkeeper?:boolean; is_admin?:boolean; status?:string; user_id?:string|null; is_admin?:boolean };
+type Player = { id:string; full_name:string; cpf?:string; phone?:string; birth_date?:string; photo_path:string|null; is_goalkeeper?:boolean; is_admin?:boolean; status?:string; user_id?:string|null };
 type Game = { id:string; title:string; scheduled_at:string; status:string; players_per_team:number; location:"Geraldão"|"Usina da Paz" };
 type TeamRow = { game_id:string; game_title:string; scheduled_at:string; game_location:"Geraldão"|"Usina da Paz"; team_id:string; team_number:number; team_name:string; player_name:string; player_id:string; photo_path:string|null; is_goalkeeper?:boolean };
 type ReserveRow = { game_id:string; game_title:string; scheduled_at:string; game_location:"Geraldão"|"Usina da Paz"; player_name:string; player_id:string; photo_path:string|null; is_goalkeeper?:boolean };
