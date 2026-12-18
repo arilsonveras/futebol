@@ -189,12 +189,14 @@ export default function Home(){
    const paths=rows.map(p=>p.photo_path).filter((p):p is string=>!!p);
    if(!paths.length)return;
    const storage=supabase.storage.from("player-photos");
-   const [{data:fullData},{data:thumbData}]=await Promise.all([
+   const [fullData,thumbResults]=await Promise.all([
     storage.createSignedUrls(paths,3600),
-    storage.createSignedUrls(paths,3600,{transform:{width:128,height:128,resize:"cover",quality:55}})
+    Promise.all(paths.map(path=>storage.createSignedUrl(path,3600,{transform:{width:128,height:128,resize:"cover",quality:55}})))
    ]);
-   if(fullData){const map:Record<string,string>={};fullData.forEach((item:any)=>{if(item.path&&item.signedUrl)map[item.path]=item.signedUrl});setSignedPhotos(old=>({...old,...map}))}
-   if(thumbData){const map:Record<string,string>={};thumbData.forEach((item:any)=>{if(item.path&&item.signedUrl)map[item.path]=item.signedUrl});setSignedThumbs(old=>({...old,...map}))}
+   if(fullData.data){const map:Record<string,string>={};fullData.data.forEach((item:any)=>{if(item.path&&item.signedUrl)map[item.path]=item.signedUrl});setSignedPhotos(old=>({...old,...map}))}
+   const thumbMap:Record<string,string>={};
+   thumbResults.forEach((result:any,index:number)=>{if(result.data?.signedUrl)thumbMap[paths[index]]=result.data.signedUrl});
+   if(Object.keys(thumbMap).length)setSignedThumbs(old=>({...old,...thumbMap}))
  }
  function clearNotices(){setMessage("");setError("")}
  async function register(e:React.FormEvent){
