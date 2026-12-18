@@ -170,10 +170,10 @@ export default function Home(){
  async function loadDirectory(){
    const {data:role}=await supabase.from("admin_roles").select("role").eq("user_id",session.user.id).maybeSingle();
    const admin=!!role;setIsAdmin(admin);
-   const {data:ownProfile}=await supabase.from("players").select("id,full_name,photo_path").eq("user_id",session.user.id).maybeSingle();setMyPlayerId(ownProfile?.id||"");setMyProfile(ownProfile?{full_name:ownProfile.full_name,photo_path:ownProfile.photo_path}:null);if(ownProfile?.photo_path)await signPhotos([{id:ownProfile.id,full_name:ownProfile.full_name,photo_path:ownProfile.photo_path} as Player]);
+   const {data:ownProfile}=await supabase.from("players").select("id,full_name,photo_path").eq("user_id",session.user.id).maybeSingle();setMyPlayerId(ownProfile?.id||"");setMyProfile(ownProfile?{full_name:ownProfile.full_name,photo_path:ownProfile.photo_path}:null);if(ownProfile?.photo_path)void signPhotos([{id:ownProfile.id,full_name:ownProfile.full_name,photo_path:ownProfile.photo_path} as Player]);
    const {data:approved}=await supabase.from("approved_players").select("id,full_name,nickname,photo_path,is_goalkeeper,is_admin").order("full_name");
-   if(approved){setPlayers(approved as Player[]);await signPhotos(approved as Player[])}
-   if(admin){const {data}=await supabase.from("players").select("id,full_name,nickname,cpf,phone,birth_date,photo_path,status,user_id").order("created_at",{ascending:false});if(data){const ids=(data as Player[]).map(p=>p.user_id).filter(Boolean) as string[];const {data:roles}=ids.length?await supabase.from("admin_roles").select("user_id").in("user_id",ids):{data:[] as any[]};const adminIds=new Set((roles||[]).map((r:any)=>r.user_id));const enriched=(data as Player[]).map(p=>({...p,is_admin:!!p.user_id&&adminIds.has(p.user_id)}));setAllPlayers(enriched);setPending(enriched.filter(p=>p.status==="pending"));await signPhotos(enriched);const {data:discipline}=await supabase.from("disciplinary_actions").select("id,player_id,action_type,reason,starts_at,ends_at,matches_remaining,revoked_at,created_at").order("created_at",{ascending:false});if(discipline)setDisciplineRows(discipline as DisciplineRow[])}}
+   if(approved){setPlayers(approved as Player[]);void signPhotos(approved as Player[])}
+   if(admin){const {data}=await supabase.from("players").select("id,full_name,nickname,cpf,phone,birth_date,photo_path,status,user_id").order("created_at",{ascending:false});if(data){const ids=(data as Player[]).map(p=>p.user_id).filter(Boolean) as string[];const {data:roles}=ids.length?await supabase.from("admin_roles").select("user_id").in("user_id",ids):{data:[] as any[]};const adminIds=new Set((roles||[]).map((r:any)=>r.user_id));const enriched=(data as Player[]).map(p=>({...p,is_admin:!!p.user_id&&adminIds.has(p.user_id)}));setAllPlayers(enriched);setPending(enriched.filter(p=>p.status==="pending"));void signPhotos(enriched);const {data:discipline}=await supabase.from("disciplinary_actions").select("id,player_id,action_type,reason,starts_at,ends_at,matches_remaining,revoked_at,created_at").order("created_at",{ascending:false});if(discipline)setDisciplineRows(discipline as DisciplineRow[])}}
    const {data:g}=await supabase.from("games").select("id,title,scheduled_at,status,players_per_team,location").in("status",admin?["draft","drawn","completed"]:["drawn","completed"]).order("scheduled_at",{ascending:false});
    if(g){setGames(g as Game[]);if(selectedGameId&&!g.some((game:any)=>game.id===selectedGameId)){setSelectedGameId("");setAttendanceIds([])}const matchable=(g as Game[]).filter(game=>game.status==="drawn"||game.status==="completed");setSelectedMatchGameId(old=>old&&matchable.some(game=>game.id===old)?old:(matchable.find(game=>new Date(game.scheduled_at).toDateString()===new Date().toDateString())||matchable[0])?.id||"")}
    const {data:t}=await supabase.from("formed_teams").select("*").order("scheduled_at",{ascending:false});
@@ -183,21 +183,39 @@ export default function Home(){
    const {data:matchStateRow}=await supabase.from("game_match_state").select("game_id,current_match_id,waiting_team_ids,draw_pending_team_ids,draw_challenger_team_id").eq("game_id",selectedMatchGameId||"00000000-0000-0000-0000-000000000000").maybeSingle();
    setMatchState(matchStateRow as MatchState|null);
    const {data:r}=await supabase.from("game_reserves").select("*").order("scheduled_at",{ascending:false});
-   if(r){setReserves(r as ReserveRow[]);await signPhotos((r as ReserveRow[]).map(p=>({id:p.player_id,full_name:p.player_name,photo_path:p.photo_path,is_goalkeeper:p.is_goalkeeper} as Player)));}
+   if(r){setReserves(r as ReserveRow[]);void signPhotos((r as ReserveRow[]).map(p=>({id:p.player_id,full_name:p.player_name,photo_path:p.photo_path,is_goalkeeper:p.is_goalkeeper} as Player)));}
  }
  async function signPhotos(rows:Player[]){
-   const paths=rows.map(p=>p.photo_path).filter((p):p is string=>!!p);
-   if(!paths.length)return;
+   const paths=[...new Set(rows.map(p=>p.photo_path).filter((p):p is string=>!!p))];
+   const pending=paths.filter(path=>!requestedThumbPaths.current.has(path));
+   if(!pending.length)return;
+   pending.forEach(path=>requestedThumbPaths.current.add(path));
    const storage=supabase.storage.from("player-photos");
-   const [fullData,thumbResults]=await Promise.all([
-    storage.createSignedUrls(paths,3600),
-    Promise.all(paths.map(path=>storage.createSignedUrl(path,3600,{transform:{width:128,height:128,resize:"cover",quality:55}})))
-   ]);
-   if(fullData.data){const map:Record<string,string>={};fullData.data.forEach((item:any)=>{if(item.path&&item.signedUrl)map[item.path]=item.signedUrl});setSignedPhotos(old=>({...old,...map}))}
    const thumbMap:Record<string,string>={};
-   thumbResults.forEach((result:any,index:number)=>{if(result.data?.signedUrl)thumbMap[paths[index]]=result.data.signedUrl});
-   if(Object.keys(thumbMap).length)setSignedThumbs(old=>({...old,...thumbMap}))
+   try{
+    for(let i=0;i<pending.length;i+=8){
+     const batch=pending.slice(i,i+8);
+     const results=await Promise.all(batch.map(path=>storage.createSignedUrl(path,3600,{transform:{width:96,height:96,resize:"cover",quality:45}})));
+     results.forEach((result,index)=>{if(result.data?.signedUrl)thumbMap[batch[index]]=result.data.signedUrl;else requestedThumbPaths.current.delete(batch[index])});
+    }
+    if(Object.keys(thumbMap).length)setSignedThumbs(old=>({...old,...thumbMap}));
+   }catch{
+    pending.forEach(path=>requestedThumbPaths.current.delete(path));
+   }
  }
+ useEffect(()=>{
+  const target=detailTarget||editTarget;
+  const path=target?.photo_path;
+  if(!path||signedPhotos[path])return;
+  let active=true;
+  supabase.storage.from("player-photos").createSignedUrl(path,3600).then(({data})=>{
+   if(active&&data?.signedUrl){
+    setSignedPhotos(old=>({...old,[path]:data.signedUrl!}));
+    if(editTarget?.photo_path===path)setEditPhotoPreview(data.signedUrl);
+   }
+  });
+  return()=>{active=false};
+ },[detailTarget?.photo_path,editTarget?.photo_path,signedPhotos]);
  function clearNotices(){setMessage("");setError("")}
  async function register(e:React.FormEvent){
   e.preventDefault();clearNotices();
