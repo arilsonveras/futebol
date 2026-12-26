@@ -2,6 +2,8 @@ package br.com.policia.penal.futebol.data
 
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.storage.storage
+import io.ktor.http.ContentType
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonArray
@@ -9,12 +11,36 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import java.time.Instant
 
+@kotlinx.serialization.Serializable
+data class PlayerApplicationDto(
+    @kotlinx.serialization.SerialName("full_name") val fullName: String,
+    val nickname: String,
+    val cpf: String,
+    @kotlinx.serialization.SerialName("birth_date") val birthDate: String,
+    val phone: String,
+    @kotlinx.serialization.SerialName("photo_path") val photoPath: String,
+    val status: String = "pending",
+    @kotlinx.serialization.SerialName("is_goalkeeper") val isGoalkeeper: Boolean = false
+)
+
 class FutebolRepository {
     private val client get() = SupabaseProvider.client
 
     suspend fun loadGames(): List<GameDto> =
         client.from("games").select().decodeList<GameDto>()
             .sortedByDescending { it.scheduledAt }
+
+    suspend fun submitPlayerApplication(application: PlayerApplicationDto, photoBytes: ByteArray, mimeType: String) {
+        val contentType = when (mimeType) {
+            "image/png" -> ContentType.Image.PNG
+            "image/webp" -> ContentType.parse("image/webp")
+            else -> ContentType.Image.JPEG
+        }
+        client.storage.from("player-photos").upload(application.photoPath, photoBytes) {
+            this.contentType = contentType
+        }
+        client.from("players").insert(application)
+    }
 
     suspend fun createGame(game: GameInsertDto) {
         client.from("games").insert(game)
