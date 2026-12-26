@@ -2,6 +2,11 @@ package br.com.policia.penal.futebol.data
 
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 
 class FutebolRepository {
     private val client get() = SupabaseProvider.client
@@ -30,27 +35,28 @@ class FutebolRepository {
         }.decodeList<AttendanceDto>()
 
     suspend fun setAttendance(gameId: String, player: ApprovedPlayerDto, present: Boolean) {
-        client.from("game_attendance").insert(
-            AttendanceUpsertDto(
-                gameId = gameId,
-                playerId = player.id,
-                present = present,
-                isGoalkeeper = player.isGoalkeeper
-            ),
-            upsert = true,
-            onConflict = "game_id,player_id"
+        val value = AttendanceUpsertDto(
+            gameId = gameId,
+            playerId = player.id,
+            present = present,
+            isGoalkeeper = player.isGoalkeeper
         )
+        client.from("game_attendance").upsert(
+            buildJsonArray { add(Json.encodeToJsonElement(value)) }
+        ) {
+            onConflict = "game_id,player_id"
+        }
     }
 
     suspend fun drawTeams(gameId: String, repeatGoalkeepers: Boolean) {
         client.postgrest.rpc(
             "draw_game_teams",
-            DrawTeamsParams(gameId, repeatGoalkeepers)
+            Json.encodeToJsonElement(DrawTeamsParams(gameId, repeatGoalkeepers)).jsonObject
         )
     }
 
     suspend fun startMatches(gameId: String) {
-        client.postgrest.rpc("start_game_matches", GameIdParams(gameId))
+        client.postgrest.rpc("start_game_matches", Json.encodeToJsonElement(GameIdParams(gameId)).jsonObject)
     }
 
     suspend fun loadMatches(gameId: String): List<MatchDto> =
@@ -71,14 +77,14 @@ class FutebolRepository {
     suspend fun recordResult(matchId: String, winnerTeamId: String?) {
         client.postgrest.rpc(
             "record_game_match_result",
-            RecordResultParams(matchId, winnerTeamId)
+            Json.encodeToJsonElement(RecordResultParams(matchId, winnerTeamId)).jsonObject
         )
     }
 
     suspend fun resolveDraw(gameId: String, penultimateTeamId: String) {
         client.postgrest.rpc(
             "resolve_draw_queue_order",
-            ResolveDrawParams(gameId, penultimateTeamId)
+            Json.encodeToJsonElement(ResolveDrawParams(gameId, penultimateTeamId)).jsonObject
         )
     }
 
@@ -92,7 +98,7 @@ class FutebolRepository {
         }.decodeList<GameTimerDto>().firstOrNull()
 
     suspend fun startTimer(gameId: String, minutes: Int) {
-        client.postgrest.rpc("start_game_timer", TimerStartParams(gameId, minutes))
+        client.postgrest.rpc("start_game_timer", Json.encodeToJsonElement(TimerStartParams(gameId, minutes)).jsonObject)
     }
 
     suspend fun pauseTimer(gameId: String) {
