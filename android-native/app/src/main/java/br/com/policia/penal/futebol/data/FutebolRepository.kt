@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
+import java.time.Instant
 
 class FutebolRepository {
     private val client get() = SupabaseProvider.client
@@ -24,6 +25,11 @@ class FutebolRepository {
         }.decodeList<FormedTeamDto>()
             .sortedWith(compareBy<FormedTeamDto> { it.teamNumber }.thenBy { it.playerName })
 
+    suspend fun loadReserves(gameId: String): List<ReserveDto> =
+        client.from("game_reserves").select {
+            filter { eq("game_id", gameId) }
+        }.decodeList<ReserveDto>()
+
     suspend fun loadApprovedPlayers(): List<ApprovedPlayerDto> =
         client.from("approved_players").select().decodeList<ApprovedPlayerDto>()
             .sortedBy { it.nickname?.takeIf(String::isNotBlank) ?: it.fullName }
@@ -38,7 +44,8 @@ class FutebolRepository {
             gameId = gameId,
             playerId = player.id,
             present = present,
-            isGoalkeeper = player.isGoalkeeper
+            isGoalkeeper = player.isGoalkeeper,
+            createdAt = Instant.now().toString()
         )
         client.from("game_attendance").upsert(
             buildJsonArray { add(Json.encodeToJsonElement(value)) }
