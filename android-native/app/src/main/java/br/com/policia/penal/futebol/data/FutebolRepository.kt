@@ -1,7 +1,6 @@
 package br.com.policia.penal.futebol.data
 
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.result.decodeList
 
 class FutebolRepository {
     private val client get() = SupabaseProvider.client
