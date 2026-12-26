@@ -60,7 +60,8 @@ data class AttendanceUpsertDto(
     @SerialName("game_id") val gameId: String,
     @SerialName("player_id") val playerId: String,
     val present: Boolean,
-    @SerialName("is_goalkeeper") val isGoalkeeper: Boolean
+    @SerialName("is_goalkeeper") val isGoalkeeper: Boolean,
+    @SerialName("created_at") val createdAt: String
 )
 
 @Serializable
@@ -155,4 +156,13 @@ data class RankingEntry(
 data class RankingSnapshot(
     val entries: List<RankingEntry>,
     val presencesAvailable: Boolean
+)
+
+@Serializable
+data class ReserveDto(
+    @SerialName("game_id") val gameId: String,
+    @SerialName("player_name") val playerName: String,
+    @SerialName("player_id") val playerId: String,
+    @SerialName("photo_path") val photoPath: String? = null,
+    @SerialName("is_goalkeeper") val isGoalkeeper: Boolean = false
 )
