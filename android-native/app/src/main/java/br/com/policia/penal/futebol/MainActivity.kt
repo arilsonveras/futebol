@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,7 +45,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.policia.penal.futebol.data.AuthRepository
-import br.com.policia.penal.futebol.data.SupabaseProvider
 import kotlinx.coroutines.launch
 
 private val Navy = Color(0xFF102A43)
@@ -71,6 +69,7 @@ private fun FutebolApp() {
     val repository = remember { AuthRepository() }
     var signedIn by remember { mutableStateOf(false) }
     var checkingSession by remember { mutableStateOf(true) }
+    var isAdmin by remember { mutableStateOf(false) }
     var playerMode by remember { mutableStateOf(true) }
     var cpf by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -80,7 +79,13 @@ private fun FutebolApp() {
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        signedIn = runCatching { repository.hasSession() }.getOrDefault(false)
+        val hasSession = runCatching { repository.hasSession() }.getOrDefault(false)
+        if (hasSession) {
+            val access = runCatching { repository.validateCurrentUser() }
+            signedIn = access.isSuccess
+            isAdmin = access.getOrDefault(false)
+            if (access.isFailure) error = access.exceptionOrNull()?.message
+        }
         checkingSession = false
     }
 
@@ -92,28 +97,18 @@ private fun FutebolApp() {
     }
 
     if (signedIn) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("FUTEBOL", color = Navy, fontSize = 30.sp, fontWeight = FontWeight.Black)
-            Text("DA POLÍCIA PENAL", color = Green, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            Text("Acesso confirmado", color = Navy)
-            Text("A estrutura nativa está conectada à autenticação do Supabase.", color = Color.Gray)
-            Spacer(Modifier.height(24.dp))
-            Button(onClick = {
+        NativeHomeScreen(
+            isAdmin = isAdmin,
+            onLogout = {
                 busy = true
                 scope.launch {
                     runCatching { repository.signOut() }
                     signedIn = false
+                    isAdmin = false
                     busy = false
                 }
-            }, enabled = !busy) {
-                Text(if (busy) "Saindo..." else "Sair da conta")
             }
-        }
+        )
         return
     }
 
@@ -206,9 +201,15 @@ private fun FutebolApp() {
                             val result = runCatching {
                                 if (playerMode) repository.signInPlayer(cpf)
                                 else repository.signInAdmin(email, password)
+                                repository.validateCurrentUser()
                             }
-                            result.onSuccess { signedIn = true }
-                                .onFailure { error = it.message ?: "Não foi possível entrar. Confira seus dados." }
+                            result.onSuccess {
+                                isAdmin = it
+                                signedIn = true
+                            }.onFailure {
+                                error = it.message ?: "Não foi possível entrar. Confira seus dados."
+                                runCatching { repository.signOut() }
+                            }
                             busy = false
                         }
                     },
