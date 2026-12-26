@@ -15,10 +15,10 @@ Crie `android-native/local.properties` (não envie esse arquivo ao Git) com:
 
 ```properties
 SUPABASE_URL=https://cinypeixbvykdheurjif.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_COLOQUE_A_CHAVE_PUBLICAVEL_AQUI
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_fDFg9T_G2heaiwezmCQgrg_YPYmgxKF
 ```
 
-A chave publishable pode estar no aplicativo Android; nunca use a chave `service_role` ou uma chave secreta no cliente. As permissões continuam sendo controladas pelo Auth e pelas políticas RLS do Supabase.
+A chave publishable já está configurada como valor padrão no Gradle e pode ser sobrescrita no arquivo local. Ela é própria para clientes públicos; nunca use a chave `service_role` ou uma chave secreta no aplicativo. As permissões continuam sendo controladas pelo Auth e pelas políticas RLS do Supabase.
 
 ## Abrir no Android Studio
 

@@ -5,3 +5,10 @@ out
 .env.local
 .vercel
 *.log
+
+# Android / Gradle
+.gradle/
+**/build/
+.idea/
+local.properties
+*.iml

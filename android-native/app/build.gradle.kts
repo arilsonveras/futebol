@@ -13,7 +13,7 @@ if (localPropertiesFile.exists()) {
     localPropertiesFile.inputStream().use(localProperties::load)
 }
 val supabaseUrl = localProperties.getProperty("SUPABASE_URL", "https://cinypeixbvykdheurjif.supabase.co")
-val supabasePublishableKey = localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY", "")
+val supabasePublishableKey = localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fDFg9T_G2heaiwezmCQgrg_YPYmgxKF")
 
 android {
     namespace = "br.com.policia.penal.futebol"
@@ -58,5 +58,5 @@ dependencies {
     implementation(platform("io.github.jan-tennert.supabase:bom:3.9.0"))
     implementation("io.github.jan-tennert.supabase:auth-kt")
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
-    implementation("io.ktor:ktor-client-android:3.3.3")
+    implementation("io.ktor:ktor-client-android:3.4.0")
 }

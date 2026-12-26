@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
 private fun FutebolApp() {
     val repository = remember { AuthRepository() }
     var signedIn by remember { mutableStateOf(false) }
-    var checking by remember { mutableStateOf(true) }
+    var checkingSession by remember { mutableStateOf(true) }
     var playerMode by remember { mutableStateOf(true) }
     var cpf by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -80,11 +80,11 @@ private fun FutebolApp() {
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        checking = runCatching { repository.hasSession() }.getOrDefault(false)
-        signedIn = checking
+        signedIn = runCatching { repository.hasSession() }.getOrDefault(false)
+        checkingSession = false
     }
 
-    if (checking) {
+    if (checkingSession) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = Green)
         }
