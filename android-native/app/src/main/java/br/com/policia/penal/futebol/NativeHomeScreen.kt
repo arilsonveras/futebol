@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.policia.penal.futebol.data.ApprovedPlayerDto
+import br.com.policia.penal.futebol.data.AdminPlayerDto
 import br.com.policia.penal.futebol.data.AttendanceDto
 import br.com.policia.penal.futebol.data.FutebolRepository
 import br.com.policia.penal.futebol.data.GameDto
@@ -87,6 +88,7 @@ fun NativeHomeScreen(isAdmin: Boolean, onLogout: () -> Unit) {
     var tab by remember { mutableStateOf(HomeTab.MATCHES) }
     var games by remember { mutableStateOf<List<GameDto>>(emptyList()) }
     var players by remember { mutableStateOf<List<ApprovedPlayerDto>>(emptyList()) }
+    var adminPlayers by remember { mutableStateOf<List<AdminPlayerDto>>(emptyList()) }
     var ranking by remember { mutableStateOf<List<RankingEntry>>(emptyList()) }
     var presencesAvailable by remember { mutableStateOf(true) }
     var selectedGame by remember { mutableStateOf<String?>(null) }
@@ -115,6 +117,7 @@ fun NativeHomeScreen(isAdmin: Boolean, onLogout: () -> Unit) {
         try {
             games = repository.loadGames()
             players = repository.loadApprovedPlayers()
+            if (isAdmin) adminPlayers = repository.loadAdminPlayers()
             val snapshot = repository.loadRanking()
             ranking = snapshot.entries
             presencesAvailable = snapshot.presencesAvailable
@@ -351,8 +354,22 @@ fun NativeHomeScreen(isAdmin: Boolean, onLogout: () -> Unit) {
                         RankingList(ranking, presencesAvailable)
                     }
                     HomeTab.PLAYERS -> {
-                        SectionTitle("Jogadores aprovados")
-                        PlayerList(players)
+                        SectionTitle(if (isAdmin) "Gestão de jogadores" else "Jogadores aprovados")
+                        if (isAdmin) {
+                            Text("Inscrições pendentes e jogadores cadastrados", color = Color.Gray, fontSize = 12.sp)
+                            AdminPlayerList(
+                                players = adminPlayers,
+                                onApprove = { playerId ->
+                                    scope.launch { runAction({ repository.reviewPlayer(playerId, true) }, "Jogador aprovado.") }
+                                },
+                                onReject = { playerId ->
+                                    scope.launch { runAction({ repository.reviewPlayer(playerId, false) }, "Inscrição rejeitada.") }
+                                },
+                                busy = busy
+                            )
+                        } else {
+                            PlayerList(players)
+                        }
                     }
                 }
             }
@@ -560,6 +577,60 @@ private fun PlayerList(players: List<ApprovedPlayerDto>) {
                     }
                     if (player.isAdmin) Text("ADM", color = HomeGreen, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     if (player.isGoalkeeper) Text("GOL", color = HomeNavy, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AdminPlayerList(
+    players: List<AdminPlayerDto>,
+    onApprove: (String) -> Unit,
+    onReject: (String) -> Unit,
+    busy: Boolean
+) {
+    if (players.isEmpty()) {
+        Text("Nenhum jogador cadastrado.", color = Color.Gray, modifier = Modifier.padding(12.dp))
+        return
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(420.dp)) {
+        items(players, key = { it.id }) { player ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(player.nickname, color = HomeNavy, fontWeight = FontWeight.Bold)
+                            Text(player.fullName, color = Color.Gray, fontSize = 12.sp)
+                        }
+                        Text(
+                            when (player.status) {
+                                "pending" -> "PENDENTE"
+                                "approved" -> "APROVADO"
+                                else -> "REJEITADO"
+                            },
+                            color = when (player.status) {
+                                "pending" -> Color(0xFFB26A00)
+                                "approved" -> HomeGreen
+                                else -> Color.Gray
+                            },
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text("Telefone: " + player.phone, color = Color.Gray, fontSize = 12.sp)
+                    Text("Nascimento: " + player.birthDate, color = Color.Gray, fontSize = 12.sp)
+                    if (player.status == "pending") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { onApprove(player.id) }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                                Text("Aprovar")
+                            }
+                            TextButton(onClick = { onReject(player.id) }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                                Text("Rejeitar")
+                            }
+                        }
+                    }
                 }
             }
         }

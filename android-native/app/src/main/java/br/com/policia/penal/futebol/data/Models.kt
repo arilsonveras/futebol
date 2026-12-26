@@ -166,3 +166,15 @@ data class ReserveDto(
     @SerialName("photo_path") val photoPath: String? = null,
     @SerialName("is_goalkeeper") val isGoalkeeper: Boolean = false
 )
+
+@Serializable
+data class AdminPlayerDto(
+    val id: String,
+    @SerialName("full_name") val fullName: String,
+    val nickname: String,
+    val cpf: String,
+    val phone: String,
+    @SerialName("birth_date") val birthDate: String,
+    @SerialName("photo_path") val photoPath: String,
+    val status: String
+)

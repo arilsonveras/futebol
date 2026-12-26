@@ -1,6 +1,7 @@
 package br.com.policia.penal.futebol.data
 
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonArray
@@ -29,6 +30,22 @@ class FutebolRepository {
         client.from("game_reserves").select {
             filter { eq("game_id", gameId) }
         }.decodeList<ReserveDto>()
+
+    suspend fun loadAdminPlayers(): List<AdminPlayerDto> =
+        client.from("players").select().decodeList<AdminPlayerDto>()
+            .sortedWith(compareBy<AdminPlayerDto> { it.status != "pending" }.thenBy { it.fullName })
+
+    suspend fun reviewPlayer(playerId: String, approved: Boolean) {
+        val reviewerId = client.auth.currentSessionOrNull()?.user?.id
+            ?: throw IllegalStateException("Sua sessão expirou. Entre novamente.")
+        client.from("players").update({
+            set("status", if (approved) "approved" else "rejected")
+            set("reviewed_at", Instant.now().toString())
+            set("reviewed_by", reviewerId)
+        }) {
+            filter { eq("id", playerId) }
+        }
+    }
 
     suspend fun loadApprovedPlayers(): List<ApprovedPlayerDto> =
         client.from("approved_players").select().decodeList<ApprovedPlayerDto>()
