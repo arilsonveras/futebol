@@ -15,6 +15,10 @@ if (localPropertiesFile.exists()) {
 val supabaseUrl = localProperties.getProperty("SUPABASE_URL", "https://cinypeixbvykdheurjif.supabase.co")
 val supabasePublishableKey = localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fDFg9T_G2heaiwezmCQgrg_YPYmgxKF")
 
+configurations.configureEach {
+    resolutionStrategy.force("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+}
+
 android {
     namespace = "br.com.policia.penal.futebol"
     compileSdk = 36
