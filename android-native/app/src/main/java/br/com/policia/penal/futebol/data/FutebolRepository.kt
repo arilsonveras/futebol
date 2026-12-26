@@ -2,7 +2,6 @@ package br.com.policia.penal.futebol.data
 
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.encodeToJsonElement
@@ -89,7 +88,7 @@ class FutebolRepository {
     }
 
     suspend fun finishMatches(gameId: String) {
-        client.postgrest.rpc("finish_game_matches", GameIdParams(gameId))
+        client.postgrest.rpc("finish_game_matches", Json.encodeToJsonElement(GameIdParams(gameId)).jsonObject)
     }
 
     suspend fun loadTimer(gameId: String): GameTimerDto? =
@@ -102,15 +101,15 @@ class FutebolRepository {
     }
 
     suspend fun pauseTimer(gameId: String) {
-        client.postgrest.rpc("pause_game_timer", GameIdParams(gameId))
+        client.postgrest.rpc("pause_game_timer", Json.encodeToJsonElement(GameIdParams(gameId)).jsonObject)
     }
 
     suspend fun resumeTimer(gameId: String) {
-        client.postgrest.rpc("resume_game_timer", GameIdParams(gameId))
+        client.postgrest.rpc("resume_game_timer", Json.encodeToJsonElement(GameIdParams(gameId)).jsonObject)
     }
 
     suspend fun resetTimer(gameId: String) {
-        client.postgrest.rpc("reset_game_timer", GameIdParams(gameId))
+        client.postgrest.rpc("reset_game_timer", Json.encodeToJsonElement(GameIdParams(gameId)).jsonObject)
     }
 
     suspend fun loadRanking(): RankingSnapshot {
