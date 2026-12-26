@@ -67,7 +67,7 @@ fun PlayerSignupScreen(onBack: () -> Unit, onSubmitted: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         TextButton(onClick = onBack) { Text("← Voltar") }
-        Text("Inscrição de jogador", color = Navy, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Inscrição de jogador", color = Color(0xFF102A43), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(
             "Preencha seus dados. A inscrição será enviada para análise do administrador.",
             color = Color.Gray,
