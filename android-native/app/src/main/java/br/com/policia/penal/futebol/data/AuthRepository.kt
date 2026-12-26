@@ -1,5 +1,6 @@
 package br.com.policia.penal.futebol.data
 
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 
 class AuthRepository {
