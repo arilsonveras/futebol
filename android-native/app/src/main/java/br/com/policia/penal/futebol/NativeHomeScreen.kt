@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -56,6 +58,7 @@ import br.com.policia.penal.futebol.data.MatchDto
 import br.com.policia.penal.futebol.data.MatchStateDto
 import br.com.policia.penal.futebol.data.DrawQueueDto
 import br.com.policia.penal.futebol.data.RankingEntry
+import br.com.policia.penal.futebol.data.ReserveDto
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -88,6 +91,7 @@ fun NativeHomeScreen(isAdmin: Boolean, onLogout: () -> Unit) {
     var presencesAvailable by remember { mutableStateOf(true) }
     var selectedGame by remember { mutableStateOf<String?>(null) }
     var formedTeams by remember { mutableStateOf<List<FormedTeamDto>>(emptyList()) }
+    var reserves by remember { mutableStateOf<List<ReserveDto>>(emptyList()) }
     var attendance by remember { mutableStateOf<List<AttendanceDto>>(emptyList()) }
     var matches by remember { mutableStateOf<List<MatchDto>>(emptyList()) }
     var matchState by remember { mutableStateOf<MatchStateDto?>(null) }
@@ -124,6 +128,7 @@ fun NativeHomeScreen(isAdmin: Boolean, onLogout: () -> Unit) {
     suspend fun refreshSelectedGame(gameId: String) {
         try {
             formedTeams = repository.loadFormedTeams(gameId)
+            reserves = repository.loadReserves(gameId)
             if (isAdmin) attendance = repository.loadAttendance(gameId)
             matches = repository.loadMatches(gameId)
             matchState = repository.loadMatchState(gameId)
@@ -214,7 +219,7 @@ fun NativeHomeScreen(isAdmin: Boolean, onLogout: () -> Unit) {
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(8.dp))
             if (loading) {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -317,7 +322,7 @@ fun NativeHomeScreen(isAdmin: Boolean, onLogout: () -> Unit) {
                                 },
                                 busy = busy
                             )
-                            if (formedTeams.isNotEmpty()) TeamList(formedTeams)
+                            if (formedTeams.isNotEmpty()) TeamList(formedTeams, reserves)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = repeatGoalkeepers, onClick = { repeatGoalkeepers = true })
                                 Text("Goleiros em todos os times", fontSize = 12.sp)
@@ -366,7 +371,7 @@ private fun GameList(games: List<GameDto>, onSelect: (GameDto) -> Unit) {
         Text("Nenhum jogo disponível no momento.", color = Color.Gray, modifier = Modifier.padding(12.dp))
         return
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(260.dp)) {
         items(games, key = { it.id }) { game ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onSelect(game) },
@@ -408,7 +413,7 @@ private fun AttendanceList(
 }
 
 @Composable
-private fun TeamList(rows: List<FormedTeamDto>) {
+private fun TeamList(rows: List<FormedTeamDto>, reserves: List<ReserveDto> = emptyList()) {
     if (rows.isEmpty()) {
         Text("Os times deste jogo ainda não estão disponíveis.", color = Color.Gray, modifier = Modifier.padding(12.dp))
         return
@@ -425,6 +430,19 @@ private fun TeamList(rows: List<FormedTeamDto>) {
                             Text(player.playerName, color = HomeNavy, modifier = Modifier.weight(1f))
                             if (player.isGoalkeeper) Text("GOL", color = HomeGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
+                    }
+                }
+            }
+        }
+    }
+    if (reserves.isNotEmpty()) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Reservas", color = HomeNavy, fontWeight = FontWeight.Bold)
+                reserves.forEach { reserve ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(reserve.playerName, color = HomeNavy, modifier = Modifier.weight(1f))
+                        if (reserve.isGoalkeeper) Text("GOL", color = HomeGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -532,7 +550,7 @@ private fun MatchControlPanel(
 
 @Composable
 private fun PlayerList(players: List<ApprovedPlayerDto>) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(420.dp)) {
         items(players, key = { it.id }) { player ->
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -550,7 +568,7 @@ private fun PlayerList(players: List<ApprovedPlayerDto>) {
 
 @Composable
 private fun RankingList(entries: List<RankingEntry>, presencesAvailable: Boolean) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(420.dp)) {
         items(entries, key = { it.playerId }) { entry ->
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
