@@ -71,6 +71,8 @@ private fun FutebolApp() {
     var checkingSession by remember { mutableStateOf(true) }
     var isAdmin by remember { mutableStateOf(false) }
     var playerMode by remember { mutableStateOf(true) }
+    var showSignup by remember { mutableStateOf(false) }
+    var registrationNotice by remember { mutableStateOf<String?>(null) }
     var cpf by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -93,6 +95,17 @@ private fun FutebolApp() {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = Green)
         }
+        return
+    }
+
+    if (showSignup) {
+        PlayerSignupScreen(
+            onBack = { showSignup = false },
+            onSubmitted = {
+                showSignup = false
+                registrationNotice = "Inscrição enviada para análise. Aguarde a aprovação do administrador."
+            }
+        )
         return
     }
 
@@ -222,7 +235,13 @@ private fun FutebolApp() {
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
+        if (registrationNotice != null) {
+            Text(registrationNotice!!, color = Green, fontSize = 13.sp)
+        }
+        TextButton(onClick = { showSignup = true; error = null }) {
+            Text("Inscreva-se", color = Green, fontWeight = FontWeight.Bold)
+        }
         Text("Aplicativo oficial • Acesso restrito a jogadores cadastrados", color = Color.Gray, fontSize = 12.sp)
     }
 }
