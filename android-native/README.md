@@ -36,3 +36,8 @@ A chave publishable já está configurada como valor padrão no Gradle e pode se
 ## Próximas etapas de desenvolvimento
 
 A primeira entrega estabelece o projeto Android, tema nativo, configuração segura por arquivo local e autenticação compatível com o site. Em seguida serão implementadas as telas nativas de Partidas, Jogos e Times, Jogadores, Ranking, presença, sorteio, cronômetro, fila de partidas, fotos e administração. Cada operação continuará usando as tabelas e funções existentes do Supabase, respeitando as políticas RLS.
+
+
+## Verificação automática
+
+O GitHub Actions executa `gradle -p android-native assembleDebug` a cada alteração no projeto Android. O APK de depuração é gerado em `android-native/app/build/outputs/apk/debug/` durante a execução do workflow.
